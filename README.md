@@ -3,7 +3,7 @@
 Serviço consumidor de eventos do [Roomflow](https://github.com/pedrobuzolin/roomflow-microsservicos), um sistema de reserva de salas. Ele não expõe API: reage aos eventos publicados pelo reservas-ms.
 
 - **Banco:** PostgreSQL `roomflow_notificacoes` (porta 5436 no host), gerenciado com Flyway
-- **Stack:** Java 26, Spring Boot 4.1, Spring AMQP (RabbitMQ), Spring for Apache Kafka, Spring JDBC
+- **Stack:** Java 26, Spring Boot 4.1, Spring AMQP (RabbitMQ), Spring for Apache Kafka, Spring JDBC, Testcontainers
 
 ## Eventos consumidos
 
@@ -81,8 +81,22 @@ docker compose up -d rabbitmq kafka db-notificacoes
 
 E rode a aplicação com `DB_HOST=localhost:5436` na configuração de execução (mais `DB_USER` e `DB_PASSWORD`).
 
+## Testes
+
+```bash
+./mvnw verify    # 6 testes de integração (precisa do Docker aberto)
+```
+
+Este serviço só tem testes de integração, porque o que importa nele é o comportamento com os brokers e o banco. O `NotificacoesMensageriaIT` sobe PostgreSQL, RabbitMQ e Kafka com Testcontainers e prova:
+
+- cada evento grava o seu efeito (a notificação e a linha analítica);
+- a entrega duplicada é ignorada pelo `eventId`, no RabbitMQ e no Kafka;
+- a mensagem inválida vai para a fila de mensagens mortas (DLQ);
+- se o efeito falha, o registro de idempotência é desfeito junto, e a reentrega é processada.
+
+Para saber que a duplicata já foi tratada, o teste envia um evento "sentinela" depois dela. Os brokers entregam em ordem e o consumidor processa um por vez, então quando a sentinela aparece a duplicata já passou. A configuração dos testes fica em `src/test/resources/application-integration.properties`.
+
 ## Limitações
 
 - O envio da notificação é simulado (log e registro no banco). Um envio real de e-mail exigiria um provedor.
 - A publicação no reservas-ms é "melhor esforço": se o broker estiver fora do ar na hora, o evento é perdido. A solução completa é o padrão *Transactional Outbox*.
-- Não há testes automatizados de integração com os brokers (previsto para a etapa de Testcontainers).
