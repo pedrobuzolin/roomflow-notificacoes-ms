@@ -1,5 +1,7 @@
 # notificacoes-ms
 
+[![CI](https://github.com/pedrobuzolin/roomflow-notificacoes-ms/actions/workflows/ci.yml/badge.svg)](https://github.com/pedrobuzolin/roomflow-notificacoes-ms/actions/workflows/ci.yml)
+
 Serviço consumidor de eventos do [Roomflow](https://github.com/pedrobuzolin/roomflow-microsservicos), um sistema de reserva de salas. Ele não expõe API: reage aos eventos publicados pelo reservas-ms.
 
 - **Banco:** PostgreSQL `roomflow_notificacoes` (porta 5436 no host), gerenciado com Flyway
@@ -86,6 +88,8 @@ E rode a aplicação com `DB_HOST=localhost:5436` na configuração de execuçã
 ```bash
 ./mvnw verify    # 6 testes de integração (precisa do Docker aberto)
 ```
+
+O CI no GitHub Actions roda `mvn verify` a cada push, com os testes unitários e os de integração.
 
 Este serviço só tem testes de integração, porque o que importa nele é o comportamento com os brokers e o banco. O `NotificacoesMensageriaIT` sobe PostgreSQL, RabbitMQ e Kafka com Testcontainers e prova:
 
